@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AuraGlassPro" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#06060E</item>
+        <item name="android:statusBarColor">#06060E</item>
+        <item name="android:navigationBarColor">#06060E</item>
+    </style>
+</resources>
