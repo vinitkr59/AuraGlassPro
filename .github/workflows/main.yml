@@ -1,0 +1,109 @@
+name: Build AuraGlassPro APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Organize Android Project
+        run: |
+          mkdir -p _build/app/src/main/assets
+          mkdir -p _build/app/src/main/java/com/auraglass/pro
+          mkdir -p _build/app/src/main/res/drawable
+          mkdir -p _build/app/src/main/res/mipmap-anydpi-v26
+          mkdir -p _build/app/src/main/res/values
+
+          cp index.html _build/app/src/main/assets/index.html
+          cp MainActivity.kt _build/app/src/main/java/com/auraglass/pro/MainActivity.kt
+          cp KeepAliveService.kt _build/app/src/main/java/com/auraglass/pro/KeepAliveService.kt
+          cp AndroidManifest.xml _build/app/src/main/AndroidManifest.xml
+          cp ic_launcher_background.xml ic_launcher_foreground.xml ic_music_note.xml _build/app/src/main/res/drawable/
+          cp ic_launcher.xml ic_launcher_round.xml _build/app/src/main/res/mipmap-anydpi-v26/
+          cp gradle.properties settings.gradle.kts _build/
+          touch _build/app/proguard-rules.pro
+
+          if [ -f strings.xml ]; then cp strings.xml _build/app/src/main/res/values/; else
+          cat << 'EOF' > _build/app/src/main/res/values/strings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources><string name="app_name">AuraGlass Pro</string></resources>
+          EOF
+          fi
+
+          if [ -f themes.xml ]; then cp themes.xml _build/app/src/main/res/values/; else
+          cat << 'EOF' > _build/app/src/main/res/values/themes.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+            <style name="Theme.AuraGlassPro" parent="Theme.AppCompat.NoActionBar">
+              <item name="android:windowBackground">#06060E</item>
+              <item name="android:statusBarColor">#06060E</item>
+              <item name="android:navigationBarColor">#06060E</item>
+            </style>
+          </resources>
+          EOF
+          fi
+
+          cat << 'EOF' > _build/build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+          }
+          EOF
+
+          cat << 'EOF' > _build/app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.auraglass.pro"
+              compileSdk = 35
+              defaultConfig {
+                  applicationId = "com.auraglass.pro"
+                  minSdk = 26
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.15.0")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("androidx.activity:activity-ktx:1.9.3")
+          }
+          EOF
+
+      - name: Build Debug APK
+        working-directory: _build
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload AuraGlassPro APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AuraGlassPro-APK
+          path: _build/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
